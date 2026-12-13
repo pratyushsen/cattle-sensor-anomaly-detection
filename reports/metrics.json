@@ -1,0 +1,57 @@
+{
+  "seed": 42,
+  "cows": 12,
+  "days": 35,
+  "test_start": "2025-01-29T00:00:00Z",
+  "test_samples": 4032,
+  "models": {
+    "Mahalanobis": {
+      "threshold": 3.7196672937545663,
+      "validation_f1": 0.9292149292149292,
+      "precision": 0.9226666666666666,
+      "recall": 0.8849104859335039,
+      "f1": 0.9033942558746736,
+      "tp": 346,
+      "fp": 29,
+      "fn": 45,
+      "tn": 3612,
+      "events": 36,
+      "detected": 36,
+      "median_delay_min": 0.0,
+      "alert_runs": 71,
+      "false_runs": 25
+    },
+    "RNN": {
+      "threshold": 2.726808431166078,
+      "validation_f1": 0.7102803738317757,
+      "precision": 0.7090395480225988,
+      "recall": 0.6419437340153452,
+      "f1": 0.6738255033557047,
+      "tp": 251,
+      "fp": 103,
+      "fn": 140,
+      "tn": 3538,
+      "events": 36,
+      "detected": 35,
+      "median_delay_min": 0.0,
+      "alert_runs": 163,
+      "false_runs": 92
+    },
+    "Matrix profile": {
+      "threshold": 3.4397128311627214,
+      "validation_f1": 0.8432055749128919,
+      "precision": 0.7544642857142857,
+      "recall": 0.8644501278772379,
+      "f1": 0.8057210965435042,
+      "tp": 338,
+      "fp": 110,
+      "fn": 53,
+      "tn": 3531,
+      "events": 36,
+      "detected": 34,
+      "median_delay_min": 0.0,
+      "alert_runs": 50,
+      "false_runs": 14
+    }
+  }
+}

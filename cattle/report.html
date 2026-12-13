@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Cattle sensor anomalies · Benchmark</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #172f34;
+        --quiet: #5b706f;
+        --edge: #d6dfda;
+        --green: #006e64;
+        --signal: #d0592e;
+        --warm: #fff0df;
+      }
+      body {
+        margin: 0;
+        background: #f4f5ef;
+        color: var(--ink);
+        font:
+          15px/1.45 "Segoe UI",
+          Arial,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main,
+      header > div {
+        width: min(1210px, 94%);
+        margin: auto;
+      }
+      header {
+        background: #122f32;
+        color: white;
+      }
+      header > div,
+      .line,
+      .row,
+      .badge,
+      .key,
+      .controls,
+      .mark {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header > div {
+        height: 65px;
+        justify-content: space-between;
+      }
+      .mark {
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0.1px;
+      }
+      .badge,
+      .upper {
+        font:
+          bold 11px/1.4 "Courier New",
+          monospace;
+        letter-spacing: 1.35px;
+        text-transform: uppercase;
+      }
+      .badge {
+        color: #f5d49c;
+        gap: 8px;
+      }
+      .badge:before {
+        content: "";
+        background: #f3bc71;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+      }
+      .line {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font:
+          normal clamp(30px, 3.35vw, 49px) / 1.2 Georgia,
+          serif;
+        letter-spacing: -1.5px;
+      }
+      h2 {
+        font-size: 19px;
+        letter-spacing: -0.45px;
+      }
+      p {
+        color: var(--quiet);
+        font-size: 14px;
+      }
+      .intro {
+        padding: 28px 0 24px;
+      }
+      .intro p {
+        margin-top: 6px;
+      }
+      .upper {
+        color: var(--quiet);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 20px;
+      }
+      .panel {
+        background: white;
+        border: 1px solid var(--edge);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .pad {
+        padding: 20px 22px;
+      }
+      .top {
+        border-bottom: 1px solid var(--edge);
+      }
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+        background: white;
+        border: 1px solid #cfdad4;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        background: #edf5ef;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #e19950;
+      }
+      select {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .controls {
+        gap: 7px;
+      }
+      .controls label {
+        margin-right: 4px;
+      }
+      .key {
+        color: var(--quiet);
+        font-size: 12px;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .key span {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .key i {
+        width: 17px;
+        border-top: 2px solid var(--green);
+      }
+      .key .base {
+        border-top: 2px dashed #819b99;
+      }
+      .key .band {
+        border: 1px solid #efca9d;
+        background: var(--warm);
+        height: 11px;
+      }
+      .key .alert {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--signal);
+        border: 0;
+      }
+      #plot {
+        position: relative;
+        margin: 0 13px;
+      }
+      #plot svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+      }
+      #tip {
+        position: absolute;
+        background: #143639;
+        color: white;
+        font-size: 12px;
+        border-radius: 8px;
+        padding: 11px 14px;
+        pointer-events: none;
+        box-shadow: 0 3px 10px #16353626;
+      }
+      #tip b {
+        color: #ffcf95;
+      }
+      #episode {
+        font-weight: bold;
+        font-size: 16px;
+      }
+      #range {
+        margin-top: 4px;
+        font-size: 13px;
+      }
+      .footer {
+        border-top: 1px solid var(--edge);
+        padding: 14px 22px;
+      }
+      .footer p {
+        font-size: 13px;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .models {
+        padding: 18px 16px 16px;
+      }
+      .models h2,
+      .models > p {
+        margin-left: 5px;
+      }
+      .models > p {
+        margin-top: 4px;
+        font-size: 13px;
+      }
+      #methods {
+        display: grid;
+        gap: 6px;
+        margin-top: 14px;
+      }
+      .method {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        text-align: left;
+        gap: 7px 12px;
+        padding: 11px 13px;
+        font-size: 14px;
+        font-weight: 600;
+        border-color: #e1e8e3;
+        border-radius: 9px;
+      }
+      .method strong {
+        font-size: 17px;
+      }
+      .method[aria-pressed="true"] {
+        background: #ebf6ef;
+        color: #005b53;
+        border-color: #158177;
+      }
+      .track {
+        grid-column: 1/-1;
+        background: #e4ebe7;
+        height: 5px;
+        overflow: hidden;
+        border-radius: 9px;
+      }
+      .track div {
+        height: 100%;
+        background: #93ada7;
+        border-radius: 9px;
+      }
+      [aria-pressed="true"] .track div {
+        background: #008171;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin: 18px 5px 0;
+      }
+      .stats span {
+        display: block;
+        font-size: 12px;
+        color: var(--quiet);
+      }
+      .stats b {
+        font-size: 21px;
+        font-weight: 500;
+      }
+      #detail {
+        margin-top: 12px;
+      }
+      #detail p {
+        font-size: 13px;
+        margin-top: 5px;
+      }
+      #detail b {
+        color: var(--green);
+      }
+      #why {
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid var(--edge);
+        font-size: 13px;
+      }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+        color: var(--quiet);
+        padding: 16px 2px 25px;
+      }
+      @media (max-width: 960px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        aside {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        .intro {
+          gap: 16px;
+        }
+      }
+      @media (max-width: 620px) {
+        aside {
+          grid-template-columns: 1fr;
+        }
+        .mark {
+          font-size: 14px;
+        }
+        .badge {
+          font-size: 9px;
+          letter-spacing: 1px;
+        }
+        .pad {
+          padding: 15px;
+        }
+        .controls {
+          flex-wrap: wrap;
+        }
+        .key {
+          gap: 10px;
+        }
+        .intro {
+          padding: 20px 0;
+        }
+        .footer {
+          padding: 12px;
+        }
+        .upper {
+          font-size: 10px;
+        }
+        footer {
+          flex-wrap: wrap;
+        }
+        #plot {
+          margin: 0 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <div class="mark">
+          <svg
+            width="38"
+            height="36"
+            viewBox="0 0 40 38"
+            fill="none"
+            stroke="#f8d29c"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 10 Q5 10 6 3 Q9 7 15 7 M28 10 Q35 10 34 3 Q31 7 25 7 M11 12 Q4 9 1 13 Q4 19 11 17 M29 12 Q36 9 39 13 Q36 19 29 17 M13 27 L10 14 Q10 6 20 6 Q30 6 30 14 L27 27"
+            />
+            <rect x="11" y="23" width="18" height="11" rx="5" />
+            <path d="M16 28v1 M24 28v1 M15 16v1 M25 16v1" />
+          </svg>
+          Herd monitor
+        </div>
+        <div class="badge">Synthetic data</div>
+      </div>
+    </header>
+    <main>
+      <div class="line intro">
+        <div>
+          <h1>Cattle sensor anomalies</h1>
+          <p id="summary"></p>
+        </div>
+        <div class="controls">
+          <label for="cow" class="upper">Cow</label
+          ><select id="cow"></select>
+          <select id="event" aria-label="Episode"></select>
+        </div>
+      </div>
+      <div class="grid">
+        <section class="panel">
+          <div class="line pad top">
+            <div>
+              <div id="episode"></div>
+              <p id="range"></p>
+            </div>
+            <div class="key">
+              <span><i></i>Observed</span
+              ><span><i class="base"></i>Baseline</span
+              ><span><i class="band"></i>Injected event</span
+              ><span><i class="alert"></i>Flagged</span>
+            </div>
+          </div>
+          <div id="plot">
+            <svg
+              id="chart"
+              role="img"
+              aria-label="Three sensor time series and detector scores over 36 hours"
+            ></svg>
+            <div id="tip" hidden></div>
+          </div>
+          <div class="line footer">
+            <p id="window"></p>
+            <div class="controls">
+              <button id="back" aria-label="Previous episode">←</button
+              ><button id="next" aria-label="Next episode">→</button>
+            </div>
+          </div>
+        </section>
+        <aside>
+          <section class="panel models">
+            <h2>Detector comparison</h2>
+            <p>Test F1 across all cows · Select a model</p>
+            <div id="methods"></div>
+            <div id="stats" class="stats"></div>
+          </section>
+          <section class="panel pad">
+            <div class="upper">Selected episode</div>
+            <div id="detail" aria-live="polite"></div>
+            <p id="why"></p>
+          </section>
+        </aside>
+      </div>
+      <footer>
+        <span
+          >All times UTC · 30-minute sampling · Baseline is the cow’s training
+          mean for that time of day.</span
+        ><span>Simulated readings for model evaluation only.</span>
+      </footer>
+    </main>
+    <script>
+      const data = __PAYLOAD__;
+      const $ = (id) => document.getElementById(id),
+        models = Object.entries(data.summary.models);
+      const date = (i) => new Date(data.dates[i]),
+        time = (i) => data.dates[i].slice(11, 16);
+      const day = (i) =>
+        date(i).toLocaleDateString("en-GB", {
+          month: "short",
+          day: "numeric",
+          timeZone: "UTC",
+        });
+      const stamp = (i) => day(i) + " " + time(i);
+      const notes = [
+        "Mahalanobis distance measures how unusual the three readings are together, accounting for their correlations.",
+        "The RNN predicts the next reading from the previous three hours. A large forecast error raises the score.",
+        "The matrix profile compares the last two hours with the closest pattern in this cow’s normal training history.",
+      ];
+      let model = 0,
+        animal = 0,
+        eventIndex = 0;
+      const addOption = (id, name, i) => $(id).add(new Option(name, i));
+      data.cows.forEach((c, i) => addOption("cow", c.name, i));
+      $("summary").textContent =
+        data.cows.length +
+        " cows   ·   " +
+        data.summary.test_samples.toLocaleString("en-US") +
+        " test readings   ·   " +
+        day(0) +
+        " – " +
+        day(data.dates.length - 2) +
+        " " +
+        date(0).getUTCFullYear();
+      function selectCow() {
+        $("cow").value = animal;
+        $("event").replaceChildren();
+        data.cows[animal].episodes.forEach(([a, b, name], i) =>
+          addOption("event", day(a) + " · " + name, i),
+        );
+        $("event").value = eventIndex;
+        draw();
+      }
+      $("cow").onchange = (e) => {
+        animal = +e.target.value;
+        eventIndex = 0;
+        selectCow();
+      };
+      $("event").onchange = (e) => {
+        eventIndex = +e.target.value;
+        draw();
+      };
+      function move(n) {
+        eventIndex += n;
+        if (eventIndex < 0 || eventIndex >= data.cows[animal].episodes.length) {
+          animal = (animal + n + data.cows.length) % data.cows.length;
+          eventIndex = n > 0 ? 0 : data.cows[animal].episodes.length - 1;
+        }
+        selectCow();
+      }
+      $("back").onclick = () => move(-1);
+      $("next").onclick = () => move(1);
+      models.forEach(([name, m], i) => {
+        const button = document.createElement("button");
+        button.className = "method";
+        button.innerHTML =
+          name +
+          "<strong>" +
+          m.f1.toFixed(3) +
+          '</strong><div class="track"><div style="width:' +
+          m.f1 * 100 +
+          '%"></div></div>';
+        button.onclick = () => {
+          model = i;
+          draw();
+        };
+        $("methods").append(button);
+      });
+      function draw() {
+        const cow = data.cows[animal],
+          [a, b, name] = cow.episodes[eventIndex],
+          [method, m] = models[model];
+        const start = Math.max(
+            0,
+            Math.min(cow.values.length - 72, Math.floor((a + b) / 2) - 36),
+          ),
+          end = start + 72;
+        const flag = (i) => cow.scores[i][model] >= m.threshold;
+        const hit = Array.from({ length: b - a }, (_, k) => a + k).filter(flag);
+        $("episode").textContent = cow.name + "  /  " + name;
+        $("range").textContent =
+          stamp(a) + " – " + (day(a) == day(b) ? time(b) : stamp(b)) + " UTC";
+        $("window").textContent =
+          "36 hours   ·   " + stamp(start) + " – " + stamp(end);
+        [...$("methods").children].forEach((el, i) =>
+          el.setAttribute("aria-pressed", i === model),
+        );
+        $("stats").innerHTML = [
+          ["Precision", m.precision.toFixed(3)],
+          ["Recall", m.recall.toFixed(3)],
+          ["Events detected", m.detected + " / " + m.events],
+          ["False alert runs", m.false_runs],
+        ]
+          .map(([k, v]) => "<div><span>" + k + "</span><b>" + v + "</b></div>")
+          .join("");
+        $("detail").innerHTML =
+          "<b>" +
+          (hit.length
+            ? "First flag at " + time(hit[0]) + " UTC"
+            : "No flags during event") +
+          "</b><p>" +
+          hit.length +
+          " of " +
+          (b - a) +
+          " event readings flagged" +
+          (hit.length ? " · " + (hit[0] - a) * 30 + " min delay" : "") +
+          "</p>";
+        $("why").textContent = notes[model];
+        const w = $("plot").clientWidth,
+          compact = w < 560,
+          x0 = compact ? 35 : 49,
+          x1 = w - 15,
+          h = compact ? 123 : 128;
+        const chart = $("chart"),
+          tip = $("tip"),
+          H = h * 4 + 34;
+        chart.setAttribute("viewBox", "0 0 " + w + " " + H);
+        const X = (i) => x0 + ((i - start + 0.5) * (x1 - x0)) / 72;
+        const ix = Array.from({ length: 72 }, (_, i) => i + start);
+        const text = (
+          x,
+          y,
+          t,
+          size = 11,
+          color = "#607875",
+          anchor = "start",
+          weight = 400,
+        ) =>
+          '<text x="' +
+          x +
+          '" y="' +
+          y +
+          '" font-size="' +
+          size +
+          '" fill="' +
+          color +
+          '" text-anchor="' +
+          anchor +
+          '" font-weight="' +
+          weight +
+          '">' +
+          t +
+          "</text>";
+        const line = (x, y, u, v, c, d = "") =>
+          '<line x1="' +
+          x +
+          '" y1="' +
+          y +
+          '" x2="' +
+          u +
+          '" y2="' +
+          v +
+          '" stroke="' +
+          c +
+          '" stroke-dasharray="' +
+          d +
+          '"/>';
+        let svg = "";
+        const titles = [
+          "Body temperature · °C",
+          "Rumination · min / 30 min",
+          "Activity · index",
+          method + " score",
+        ];
+        for (let j = 0; j < 4; j++) {
+          const values = ix.map((i) =>
+            j < 3 ? cow.values[i][j] : cow.scores[i][model],
+          );
+          const base = ix.map((i) =>
+            j < 3 ? cow.normal[i % data.slots][j] : m.threshold,
+          );
+          const top = 32 + j * h,
+            bottom = (j + 1) * h - 6;
+          const step = [0.5, 5, 10, 1][j];
+          const min =
+            j === 0
+              ? Math.floor(Math.min(...values, ...base) / step) * step
+              : 0;
+          const max = Math.ceil(Math.max(...values, ...base) / step) * step;
+          const Y = (v) => bottom - ((v - min) / (max - min)) * (bottom - top);
+          svg += text(8, top - 12, titles[j], 13, "#172f34", "start", 600);
+          if (j === 3)
+            svg += text(
+              x1,
+              top - 12,
+              "Threshold " + m.threshold.toFixed(2),
+              11,
+              "#a4411c",
+              "end",
+              600,
+            );
+          svg +=
+            '<rect x="' +
+            X(a - 0.5) +
+            '" y="' +
+            top +
+            '" width="' +
+            (X(b) - X(a)) +
+            '" height="' +
+            (bottom - top) +
+            '" fill="#fff0df"/>';
+          for (let v of [min, (min + max) / 2, max]) {
+            svg +=
+              line(x0, Y(v), x1, Y(v), "#e5ebe6") +
+              text(x0 - 6, Y(v) + 4, v, compact ? 10 : 11, "#617573", "end");
+          }
+          for (let i = start; i < end; i++)
+            if (i % (compact ? 24 : 12) === 0) {
+              svg += line(X(i), top, X(i), bottom, "#d6dfda", "3 4");
+              if (j === 3)
+                svg += text(
+                  Math.max(32, Math.min(w - 29, X(i))),
+                  bottom + 21,
+                  i % 48 === 0 ? day(i) : time(i),
+                  11,
+                  "#617573",
+                  "middle",
+                );
+            }
+          const path = (arr, color, width, dash = "") =>
+            '<polyline fill="none" stroke="' +
+            color +
+            '" stroke-width="' +
+            width +
+            '" stroke-linejoin="round" stroke-dasharray="' +
+            dash +
+            '" points="' +
+            arr.map((v, k) => X(start + k) + "," + Y(v)).join(" ") +
+            '"/>';
+          svg +=
+            path(base, j === 3 ? "#c75a32" : "#859d99", 1.6, "5 4") +
+            path(values, "#00796c", compact ? 1.5 : 2.1);
+          if (j === 3)
+            ix.forEach((i, k) => {
+              if (flag(i))
+                svg +=
+                  '<circle cx="' +
+                  X(i) +
+                  '" cy="' +
+                  Y(values[k]) +
+                  '" r="3.5" fill="#ce4e25" stroke="white" stroke-width="1"/>';
+            });
+        }
+        chart.innerHTML =
+          svg +
+          '<line id="hair" y1="30" y2="' +
+          (H - 40) +
+          '" stroke="#173539" stroke-dasharray="3 3" visibility="hidden"/>';
+        tip.hidden = true;
+        chart.onpointermove = (e) => {
+          const x = e.clientX - chart.getBoundingClientRect().left;
+          const i =
+            start +
+            Math.max(0, Math.min(71, Math.floor(((x - x0) / (x1 - x0)) * 72)));
+          const [t, r, v] = cow.values[i],
+            hair = $("hair");
+          hair.setAttribute("x1", X(i));
+          hair.setAttribute("x2", X(i));
+          hair.setAttribute("visibility", "visible");
+          tip.innerHTML =
+            "<b>" +
+            stamp(i) +
+            " UTC</b><br>Temperature " +
+            t.toFixed(2) +
+            " °C<br>Rumination " +
+            r.toFixed(1) +
+            " min<br>Activity " +
+            v.toFixed(1) +
+            "<br>Score " +
+            cow.scores[i][model].toFixed(2) +
+            (flag(i) ? " · Flagged" : "");
+          tip.hidden = false;
+          tip.style.left =
+            Math.max(
+              0,
+              Math.min(
+                w - tip.offsetWidth,
+                x > w / 2 ? x - tip.offsetWidth - 12 : x + 12,
+              ),
+            ) + "px";
+          tip.style.top =
+            Math.min(
+              H - tip.offsetHeight,
+              Math.max(0, e.clientY - chart.getBoundingClientRect().top - 60),
+            ) + "px";
+        };
+        chart.onpointerleave = () => {
+          tip.hidden = true;
+          $("hair").setAttribute("visibility", "hidden");
+        };
+      }
+      selectCow();
+      window.addEventListener("resize", draw);
+    </script>
+  </body>
+</html>
